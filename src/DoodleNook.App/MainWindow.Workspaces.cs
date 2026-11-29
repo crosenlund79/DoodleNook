@@ -131,23 +131,23 @@ public partial class MainWindow
         _optionsBar?.Refresh();
     }
 
-    /// <summary>Studio's panels: Painting's (colour, brushes, layers) and Editing's (properties, history) in one dock. Brushes
-    /// (the options bar's brush picker has them too), Properties and History start folded, so Layers is in view; their
-    /// headers stay and one click opens them (remembered).</summary>
+    /// <summary>Studio's panels: Painting's (colour, layers, brushes) and Editing's (properties, history) in one dock. Layers
+    /// comes right after Colour so it is in view; Properties and History start folded (their headers stay, one click opens
+    /// them, remembered).</summary>
     private DockArea BuildPaintDock()
     {
         var st = _settings.StateFor(WorkspaceKind.Painting);
         if (!st.StudioPanelsMerged)
         {
-            foreach (var id in new[] { "brushes", "properties", "history" })
+            foreach (var id in new[] { "properties", "history" })
                 if (!st.ClosedSections.Contains(id)) st.ClosedSections.Add(id);
             st.StudioPanelsMerged = true;
         }
         var dock = new DockArea(this,
         [
             new DockSection("colour", "Colour", "palette", new ColourPanel(Session, compact: true, app: this) { Width = double.NaN }),
-            new DockSection("brushes", "Brushes", "brush", new BrushPanel(Session, compact: true, app: this) { Width = double.NaN }),
             new DockSection("layers", "Layers", "layers", new LayersPanel(Session, 380)),
+            new DockSection("brushes", "Brushes", "brush", new BrushPanel(Session, compact: true, app: this) { Width = double.NaN }),
             new DockSection("properties", "Properties", "props", new PropertiesPanel(this)),
             new DockSection("history", "History", "history", new HistoryPanel(Session)),
         ]) { Name = "PaintDock" };
@@ -303,7 +303,7 @@ public partial class MainWindow
     /// <summary>The dock section ids of the current workspace (for the Window menu).</summary>
     internal IReadOnlyList<(string Id, string Title)> DockSectionsHere => Workspace.Kind switch
     {
-        WorkspaceKind.Painting => [("colour", "Colour"), ("brushes", "Brushes"), ("layers", "Layers"), ("properties", "Properties"), ("history", "History")],
+        WorkspaceKind.Painting => [("colour", "Colour"), ("layers", "Layers"), ("brushes", "Brushes"), ("properties", "Properties"), ("history", "History")],
         _ => [],
     };
 

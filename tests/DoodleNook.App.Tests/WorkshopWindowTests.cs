@@ -126,7 +126,8 @@ public sealed class WorkshopWindowTests : IDisposable
         w.Session.Library.SetFavoriteBrush("watercolor", true);
         Click(w, Find<Button>(w, "OptionsPresetChip"));
         Assert.True(Has(w, "BrushTile_watercolor") && Has(w, "OpenBrushLab"));
-        var texts = w.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
+        // In the picker itself (Studio's Layers panel, above its brush list, shows a layer that is also called “Sketch”).
+        var texts = w.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.FindAncestorOfType<FlyoutPresenter>() is not null).Select(t => t.Text).ToList();
         Assert.True(texts.IndexOf("★ Favourites") < texts.IndexOf("Sketch"));
         int Visible(string name) => w.GetVisualDescendants().OfType<Control>().Count(c => c.Name == name && c.IsEffectivelyVisible);
         int inkBefore = Visible("BrushTile_ink"); // the picker, and the Painting dock's own brush list
