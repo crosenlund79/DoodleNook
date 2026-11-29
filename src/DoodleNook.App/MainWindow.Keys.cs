@@ -76,6 +76,8 @@ public partial class MainWindow
                 return true;
             case Key.F1 or Key.F11 or Key.F12 or Key.Tab:
                 return false;
+            case >= Key.D1 and <= Key.D4 when mods.HasFlag(KeyModifiers.Alt) && !ctrl:
+                return false; // Alt+1 … Alt+4: another workspace (back to drawing there)
             default:
                 return true; // nothing else may change the drawing out of sight
         }
@@ -90,11 +92,11 @@ public partial class MainWindow
         var input = Canvas.Input!;
         var s = Session;
 
-        // Workspaces: Alt+1 … Alt+6.
-        if (alt && !ctrl && key is >= Key.D1 and <= Key.D6)
+        // Workspaces: Alt+1 … Alt+4 (Sketch, Studio, Pixel Art, Animation Studio).
+        if (alt && !ctrl && key is >= Key.D1 and <= Key.D4)
         {
             input.AltHeld = false;
-            SetWorkspace((WorkspaceKind)(key - Key.D1));
+            SetWorkspace(Workspaces.Primary[key - Key.D1]);
             return true;
         }
 

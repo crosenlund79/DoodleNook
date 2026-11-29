@@ -5,7 +5,7 @@ Everything here is also in the menus, and holding the pointer over a button show
 
 ## 1. Draw right away
 
-![Quick Sketch with a small painted scene](screenshots/quick-start/01-draw.png)
+![Sketch with a small painted scene](screenshots/quick-start/01-draw.png)
 
 DoodleNook opens ready to draw.
 
@@ -19,19 +19,18 @@ DoodleNook opens ready to draw.
 
 ## 2. Choose a workspace
 
-![The Painting workspace with its layers](screenshots/quick-start/02-workspaces.png)
+![The Studio workspace with its layers](screenshots/quick-start/02-workspaces.png)
 
-Each workspace shows only what that kind of work needs:
+Each workspace shows what that kind of work needs:
 
-- `Alt+1` Pure Sketch
-- `Alt+2` Quick Sketch
-- `Alt+3` Painting
-- `Alt+4` Editing
-- `Alt+5` Pixel Art
-- `Alt+6` Animation Studio
+- `Alt+1` Sketch: a clean canvas with the brush, eraser, selection and colour at hand. `Tab` hides everything but
+  the drawing.
+- `Alt+2` Studio: painting and editing together (brushes, layers, selections, transforms, crop, adjustments).
+- `Alt+3` Pixel Art
+- `Alt+4` Animation Studio: frame-by-frame and skeletal animation.
 
-Your picture comes with you when you switch. **Window › Customize workspace…** chooses which extra tools and panels
-stay visible.
+Your picture comes with you when you switch. The selection button's right-click lists rectangle, ellipse, lasso and
+magic wand. **Window › Customize workspace…** chooses which extra tools and panels stay visible.
 
 ## 3. Colours and palettes
 
@@ -46,7 +45,7 @@ already have are skipped, and the imported ones are your own copies: the folder 
 
 ![Pixel Art with the PICO-8 palette locked](screenshots/quick-start/04-pixel-art.png)
 
-`Alt+5` gives you the pixel pencil, whole-number zoom and exact pixels. `Ctrl+'` shows the pixel grid.
+`Alt+3` gives you the pixel pencil, whole-number zoom and exact pixels. `Ctrl+'` shows the pixel grid.
 To keep a picture to one palette, choose the palette in the palette panel, then pick **Lock the picture to …** in that
 panel's menu. Whatever colour you choose, only that palette's colours are painted. **Sprite › Remap to palette…**
 converts a finished picture.
@@ -55,7 +54,8 @@ converts a finished picture.
 
 ![Animation Studio with its timeline](screenshots/quick-start/05-animate.png)
 
-`Alt+6` opens Animation Studio.
+`Alt+4` opens Animation Studio. **Animation › New skeletal animation…** builds a character from bones and your own
+drawings instead (Bare Bones, in the same workspace).
 
 - `N` adds a new frame and `O` turns onion skin on or off.
 - `Enter` plays and pauses.

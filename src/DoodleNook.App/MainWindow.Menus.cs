@@ -79,6 +79,7 @@ public partial class MainWindow
     [
         new("new", "New picture…", "Ctrl+N", () => _ = NewAsync()),
         new("film", "New animation…", null, () => _ = NewAnimationAsync()),
+        new("bone", "New skeletal animation…", null, () => _ = NewSkeletonAsync()),
         new("open", "Open…", "Ctrl+O", () => _ = OpenAsync()),
         new("film", "Import animation…", null, () => _ = ImportAnimationAsync()),
         new("sheet", "Import sprite sheet…", null, () => _ = ImportSpriteSheetAsync()),
@@ -93,19 +94,7 @@ public partial class MainWindow
         new("export", "Export as WebP…", null, () => _ = ExportAsync(ExportFormat.WebP)),
         new("place", "Place image as layer…", null, () => _ = PlaceImageAsync()),
         MenuEntry.Separator,
-        new("image", "Game Edit Mode…", null, () => _ = EnterGameEditModeAsync()),
-        new("book", "New storybook…", null, () => _ = NewStorybookAsync()),
-        new("book", Storybook is null ? "Open storybook…" : $"Storybook “{Storybook.Name}”", null, () =>
-        {
-            if (Storybook is null) _ = OpenStorybookAsync();
-            else ShowStorybook();
-        }),
-        new("bone", "New skeletal animation…", null, () => _ = NewSkeletonAsync()),
-        new("bone", Skeleton is null ? "Open skeletal animation…" : $"Bare Bones “{Path.GetFileNameWithoutExtension(Skeleton.FilePath)}”", null, () =>
-        {
-            if (Skeleton is null) _ = OpenSkeletonAsync();
-            else ShowBonesView();
-        }),
+        .. ProjectEntries(),
         MenuEntry.Separator,
         new("settings", "Preferences…", null, () => _ = PreferencesAsync()),
         new("exit", "Exit", "Alt+F4", Close),
@@ -120,7 +109,7 @@ public partial class MainWindow
         [
             new("undo", h.NextUndoName is { } u ? $"Undo {u.ToLowerInvariant()}" : "Undo", "Ctrl+Z", Undo, h.CanUndo),
             new("redo", h.NextRedoName is { } r ? $"Redo {r.ToLowerInvariant()}" : "Redo", "Ctrl+Shift+Z", Redo, h.CanRedo),
-            new("history", "History…", null, () => SetWorkspaceSection(WorkspaceKind.Editing, "history")),
+            new("history", "History…", null, () => SetWorkspaceSection(WorkspaceKind.Painting, "history")),
             MenuEntry.Separator,
             new(null, "Cut", "Ctrl+X", () => Copy(cut: true)),
             new("copy", "Copy", "Ctrl+C", () => Copy(cut: false)),
@@ -281,6 +270,8 @@ public partial class MainWindow
     {
         var list = new List<MenuEntry> { MenuEntry.Heading("Workspaces") };
         list.AddRange(WorkspaceEntries());
+        list.Add(MenuEntry.Separator);
+        list.AddRange(ProjectEntries());
         var sections = DockSectionsHere;
         if (sections.Count > 0)
         {
@@ -311,11 +302,24 @@ public partial class MainWindow
     private IEnumerable<MenuEntry> WorkspaceEntries()
     {
         int n = 1;
-        foreach (var ws in Workspaces.All)
+        foreach (var kind in Workspaces.Primary)
         {
-            var kind = ws.Kind;
+            var ws = Workspaces.Get(kind);
             yield return new(ws.Icon, ws.Name, $"Alt+{n++}", () => SetWorkspace(kind), Checked: ws.Kind == Workspace.Kind);
         }
+    }
+
+    /// <summary>The specialised project views: Game Edit Mode and Storybook Studio (File and Window menus).</summary>
+    private IEnumerable<MenuEntry> ProjectEntries()
+    {
+        yield return MenuEntry.Heading("Projects");
+        yield return new("image", "Game Edit Mode…", null, () => _ = EnterGameEditModeAsync());
+        yield return new("book", "New storybook…", null, () => _ = NewStorybookAsync());
+        yield return new("book", Storybook is null ? "Open storybook…" : $"Storybook “{Storybook.Name}”", null, () =>
+        {
+            if (Storybook is null) _ = OpenStorybookAsync();
+            else ShowStorybook();
+        });
     }
 
     private IEnumerable<MenuEntry> HelpMenu() =>
@@ -437,15 +441,15 @@ public partial class MainWindow
     /// <summary>Help › Keyboard shortcuts (F1). The Quick Start guide's shortcuts are checked against this list.</summary>
     internal static readonly (string Keys, string What)[] ShortcutRows =
         [
-            ("Alt+1 … Alt+6", "Pure Sketch · Quick Sketch · Painting · Editing · Pixel Art · Animation Studio"),
+            ("Alt+1 … Alt+4", "Sketch · Studio · Pixel Art · Animation Studio"),
             // Mission 017: a tool key only picks a tool the workspace shows (Painting has no rectangle select, for one).
             ("Tools the workspace shows", ""),
             ("B / E / I / H", "Brush (pixel pencil) / Eraser / Eyedropper / Hand"),
-            ("V / M / L / W / C", "Move / Rectangle select (Shift: ellipse) / Lasso / Magic wand / Crop · M, W, C in Editing (M also in Pixel Art and Animation Studio)"),
+            ("V / M / L / W / C", "Move / Rectangle select (Shift: ellipse) / Lasso / Magic wand / Crop (Studio) · right-click the selection button for all four"),
             ("G / Shift+G / U", "Paint bucket (colour or pattern) / Gradient / Shapes (pixel art: rectangle, Shift: ellipse)"),
             ("S", "Stamp tool · [ and ] change the stamp's size"),
-            ("T", "Text tool (Painting, Editing) · click to type, click text to edit it"),
-            ("Shift+B / Shift+S / J", "Smudge / Clone (Alt+click: where to copy from) / Repair (Painting, Editing)"),
+            ("T", "Text tool (Studio) · click to type, click text to edit it"),
+            ("Shift+B / Shift+S / J", "Smudge / Clone (Alt+click: where to copy from) / Repair (Studio)"),
             ("Ctrl+Shift+X", "Liquify · drag to reshape · Enter / Esc · Ctrl+Z takes back a stroke · Alt reverses"),
             ("Shift+drag · Shift+click", "Straight brush line · line from the end of the last stroke"),
             ("Commands", ""),
@@ -471,7 +475,7 @@ public partial class MainWindow
             ("Ctrl+'", "Pixel grid (Pixel Art)"),
             ("Arrows (Move tool)", "Nudge 1 px (Shift: 10 px)"),
             ("Ctrl+N / O / S / Shift+S", "New / Open / Save / Save as"),
-            ("Tab · F11 · F12", "Hide interface (Pure Sketch: go back) · full screen · pen diagnostics"),
+            ("Tab · F11 · F12", "Hide the interface: just the drawing · full screen · pen diagnostics"),
             ("Animation Studio", ""),
             ("Enter · Esc", "Play / pause · stop playing (back to the start frame)"),
             (", and . · ← and →", "Previous / next frame (arrows move the selection with the Move tool)"),
@@ -504,8 +508,8 @@ public partial class MainWindow
 
     private Task ShowAboutAsync() => _dialogs.ShowAsync("About DoodleNook",
         // Mission 017: no mission name here (it said Mission 014 long after); the version and milestone say which build it is.
-        DialogHost.Text($"DoodleNook {Version} ({Milestone}).\nSix workspaces around one picture: Pure Sketch, Quick Sketch, Painting, Editing, Pixel Art and Animation Studio, " +
-                        "with the Brush Laboratory, stamps, patterns, palettes, a reference board, editable text and shapes, groups, masks, adjustment layers and drawing assistants, Game Edit Mode for replacing a game's graphics, sprite sheets, animation import and a live animation preview, a library of reference cycles (walk, run, attack…) to animate over, Storybook Studio for comic and storyboard pages, Bare Bones for skeletal animation with your own drawings as the parts, and guided tutorials (Help › Guided Tutorials).\n\n" +
+        DialogHost.Text($"DoodleNook {Version} ({Milestone}).\nFour workspaces around one picture: Sketch, Studio, Pixel Art and Animation Studio (frame-by-frame and skeletal), " +
+                        "with the Brush Laboratory, stamps, patterns, palettes, a reference board, editable text and shapes, groups, masks, adjustment layers and drawing assistants, Game Edit Mode for replacing a game's graphics, sprite sheets, animation import and a live animation preview, a library of reference cycles (walk, run, attack…) to animate over, Storybook Studio for comic and storyboard pages, Bare Bones skeletal animation with your own drawings as the parts, and guided tutorials (Help › Guided Tutorials).\n\n" +
                         "Bundled palettes by other artists are credited in the Palettes window and in PALETTE-ATTRIBUTION.md.\n\n" +
                         "Built with .NET, Avalonia and SkiaSharp (MIT licences). Fonts: Inter and Varela Round (SIL Open Font License). " +
                         "See THIRD-PARTY-NOTICES.txt next to DoodleNook.exe."),

@@ -20,8 +20,8 @@ using DoodleNook.Engine.Imaging;
 namespace DoodleNook.App;
 
 /// <summary>
-/// The DoodleNook window: one document, one canvas and six workspaces (Pure Sketch, Quick Sketch, Painting, Editing,
-/// Pixel Art, Animation Studio) that only change the tools and panels around the canvas. This file sets the window up and owns the
+/// The DoodleNook window: one document, one canvas and four workspaces (Sketch, Studio, Pixel Art and Animation Studio, which
+/// also hosts Bare Bones) that only change the tools and panels around the canvas. This file sets the window up and owns the
 /// overlays; the workspace layouts, commands, files, keyboard and menus are in the other MainWindow.*.cs files.
 /// </summary>
 public partial class MainWindow : Window
@@ -171,8 +171,10 @@ public partial class MainWindow : Window
             }
         };
 
+        // The UI consolidation: a remembered Pure Sketch or Editing opens as Sketch or Studio.
+        _settings.LastWorkspace = Workspaces.Canonical(_settings.LastWorkspace);
         Workspace = Workspaces.Get(_settings.LastWorkspace);
-        _previousWorkspace = Workspace.Kind == WorkspaceKind.PureSketch ? WorkspaceKind.QuickSketch : Workspace.Kind;
+        _previousWorkspace = Workspace.Kind;
         ApplyWorkspace();
         RefreshTitle();
     }

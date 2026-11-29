@@ -672,10 +672,21 @@ public sealed partial class CanvasView : Control, ICustomHitTest
         }
     }
 
+    /// <summary>The UI consolidation: the pointer's own modifier keys are the truth about Alt. If Alt's key-up never arrived
+    /// (an express key, a pop-up that had the keyboard), the temporary eyedropper used to stay on: the Brush was selected but
+    /// pressing picked colours. A pointer event without Alt now ends it.</summary>
+    private void SyncAlt(KeyModifiers mods)
+    {
+        if (Input is null || !Input.AltHeld || mods.HasFlag(KeyModifiers.Alt) || Input.Gesture != Gesture.None) return;
+        Input.AltHeld = false;
+        UpdateCursor();
+    }
+
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
         if (Input is null) return;
+        SyncAlt(e.KeyModifiers);
         Focus();
         var pt = e.GetCurrentPoint(this);
         var start = _clock.Elapsed.TotalMilliseconds;
@@ -717,6 +728,7 @@ public sealed partial class CanvasView : Control, ICustomHitTest
             Input.AltHeld = true;
             UpdateCursor();
         }
+        else SyncAlt(mods);
 
         _inputs.Clear();
         PointerPoint current;

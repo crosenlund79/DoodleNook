@@ -91,7 +91,7 @@ public sealed class BareBonesView : Border
         export.Name = "BonesExport";
         var more = Menus.MenuButton(UiKit.Content("dots", null), MoreMenu, "More", 260);
         more.Name = "BonesMore";
-        var back = UiKit.Button("brush", "Back to drawing", "Return to the drawing you had open (Esc)", app.HideBonesView);
+        var back = UiKit.Button("film", "Frames", "Show the frame-by-frame animation (the drawing you have open) · Esc", app.HideBonesView);
         back.Name = "BonesBack";
         foreach (var b in new[] { _undo, _redo, export, more, back }) b.Height = 32;
         var right = UiKit.Row(4, _undo, _redo, UiKit.Sep(), export, more, back);

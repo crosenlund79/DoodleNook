@@ -15,38 +15,56 @@ public enum WorkspaceKind
 /// <summary>A tool as shown in tool strips, menus and tooltips.</summary>
 public sealed record ToolInfo(ToolKind Kind, string Name, string Icon, string? Shortcut, string Hint);
 
-/// <summary>One of DoodleNook's five workspaces: which tools and panels it shows (they all share one document).</summary>
+/// <summary>One of DoodleNook's workspaces: which tools and panels it shows (they all share one document).</summary>
 public sealed record WorkspaceInfo(WorkspaceKind Kind, string Letter, string Name, string Icon, ToolKind[] Tools, ToolKind DefaultTool, string Description);
 
 public static class Workspaces
 {
+    // The UI consolidation (after Mission 019): four workspaces. Pure Sketch became part of Sketch (Tab hides everything
+    // but the drawing) and Editing part of Studio (painting and editing together). Their entries stay here so settings
+    // and code that name them keep working: Canonical maps them to the workspace that took their place.
     public static readonly IReadOnlyList<WorkspaceInfo> All =
     [
-        new(WorkspaceKind.PureSketch, "A", "Pure Sketch", "wsA",
-            [ToolKind.Brush, ToolKind.Eraser, ToolKind.Eyedropper, ToolKind.Hand], ToolKind.Brush,
-            "Just the canvas. Right-click or the pen button opens the quick palette."),
-        new(WorkspaceKind.QuickSketch, "B", "Quick Sketch", "wsB",
-            [ToolKind.Brush, ToolKind.Eraser, ToolKind.Eyedropper, ToolKind.Lasso, ToolKind.Move, ToolKind.Fill, ToolKind.Hand], ToolKind.Brush,
-            "A slim toolbar for spontaneous doodling."),
-        new(WorkspaceKind.Painting, "C", "Painting", "wsC",
-            [ToolKind.Brush, ToolKind.Eraser, ToolKind.Smudge, ToolKind.Eyedropper, ToolKind.Fill, ToolKind.Gradient, ToolKind.Shape, ToolKind.Text, ToolKind.Stamp, ToolKind.Lasso, ToolKind.Move, ToolKind.Hand], ToolKind.Brush,
-            "Brushes, colour and layers for finished artwork."),
-        new(WorkspaceKind.Editing, "D", "Editing", "wsD",
-            [ToolKind.Move, ToolKind.RectSelect, ToolKind.EllipseSelect, ToolKind.Lasso, ToolKind.MagicWand, ToolKind.Crop, ToolKind.Eyedropper,
-             ToolKind.Brush, ToolKind.Eraser, ToolKind.Smudge, ToolKind.Fill, ToolKind.Gradient, ToolKind.Shape, ToolKind.Text, ToolKind.Hand], ToolKind.RectSelect,
-            "Selections, transforms, crop, resize and colour adjustments."),
+        new(WorkspaceKind.PureSketch, "A", "Sketch", "wsB",
+            [ToolKind.Brush, ToolKind.Eraser, ToolKind.Eyedropper, ToolKind.RectSelect, ToolKind.Move, ToolKind.Fill, ToolKind.Hand], ToolKind.Brush,
+            "Retired: opens Sketch."),
+        new(WorkspaceKind.QuickSketch, "B", "Sketch", "wsB",
+            [ToolKind.Brush, ToolKind.Eraser, ToolKind.Eyedropper, ToolKind.RectSelect, ToolKind.Move, ToolKind.Fill, ToolKind.Hand], ToolKind.Brush,
+            "A clean, spacious canvas: brush, eraser, selection and colour at hand. Tab hides everything but the drawing."),
+        new(WorkspaceKind.Painting, "C", "Studio", "wsC",
+            [ToolKind.Brush, ToolKind.Eraser, ToolKind.Smudge, ToolKind.Eyedropper, ToolKind.Fill, ToolKind.Gradient, ToolKind.Shape, ToolKind.Text, ToolKind.Stamp,
+             ToolKind.RectSelect, ToolKind.Move, ToolKind.Crop, ToolKind.Hand], ToolKind.Brush,
+            "Painting and editing together: brushes, colour, layers, selections, transforms, crop and adjustments."),
+        new(WorkspaceKind.Editing, "D", "Studio", "wsC",
+            [ToolKind.Brush, ToolKind.Eraser, ToolKind.Smudge, ToolKind.Eyedropper, ToolKind.Fill, ToolKind.Gradient, ToolKind.Shape, ToolKind.Text, ToolKind.Stamp,
+             ToolKind.RectSelect, ToolKind.Move, ToolKind.Crop, ToolKind.Hand], ToolKind.Brush,
+            "Retired: opens Studio."),
         new(WorkspaceKind.PixelArt, "E", "Pixel Art", "wsE",
             [ToolKind.PixelPencil, ToolKind.PixelEraser, ToolKind.Eyedropper, ToolKind.Fill, ToolKind.PixelLine, ToolKind.PixelRect, ToolKind.PixelEllipse,
              ToolKind.Stamp, ToolKind.RectSelect, ToolKind.Move, ToolKind.Hand], ToolKind.PixelPencil,
             "Exact pixels, a grid, palettes and whole-number zoom for game art."),
         new(WorkspaceKind.Animation, "F", "Animation Studio", "wsF",
-            [ToolKind.Brush, ToolKind.Eraser, ToolKind.Eyedropper, ToolKind.Fill, ToolKind.Lasso, ToolKind.RectSelect, ToolKind.Move, ToolKind.Hand], ToolKind.Brush,
-            "Frame-by-frame animation: a timeline, onion skins and playback."),
+            [ToolKind.Brush, ToolKind.Eraser, ToolKind.Eyedropper, ToolKind.Fill, ToolKind.RectSelect, ToolKind.Move, ToolKind.Hand], ToolKind.Brush,
+            "Frame-by-frame animation (timeline, onion skins, playback) and skeletal animation (Bare Bones)."),
     ];
+
+    /// <summary>The workspaces offered (switcher, Window menu, Alt+1 … Alt+4), in order.</summary>
+    public static readonly IReadOnlyList<WorkspaceKind> Primary = [WorkspaceKind.QuickSketch, WorkspaceKind.Painting, WorkspaceKind.PixelArt, WorkspaceKind.Animation];
+
+    /// <summary>The workspace that stands for <paramref name="kind"/> now (retired ones map to the one that took their place).</summary>
+    public static WorkspaceKind Canonical(WorkspaceKind kind) => kind switch
+    {
+        WorkspaceKind.PureSketch => WorkspaceKind.QuickSketch,
+        WorkspaceKind.Editing => WorkspaceKind.Painting,
+        _ => kind,
+    };
 
     /// <summary>Animation Studio's tools when animating pixel art.</summary>
     public static readonly ToolKind[] PixelAnimationTools =
         [ToolKind.PixelPencil, ToolKind.PixelEraser, ToolKind.Eyedropper, ToolKind.Fill, ToolKind.PixelLine, ToolKind.PixelRect, ToolKind.RectSelect, ToolKind.Move, ToolKind.Hand];
+
+    // RectSelect stands for the selection tools: one button whose right-click lists Rectangle, Ellipse, Lasso and Magic
+    // wand (and M, Shift+M, L, W pick them), so every drawing workspace has the full selection set without a longer strip.
 
     /// <summary>The tools shown in a workspace (Animation Studio swaps in pixel tools for pixel-art animation; the
     /// stamp tool can be added through Customize workspace where it isn't there by default).</summary>
@@ -69,11 +87,15 @@ public static class Workspaces
 
     public static WorkspaceInfo Get(WorkspaceKind kind) => All[(int)kind];
 
+    /// <summary>Whether <paramref name="kind"/> is one of the offered workspaces (not a retired one).</summary>
+    public static bool IsPrimary(WorkspaceKind kind) => Primary.Contains(kind);
+
     /// <summary>Tool groups: one button in the tool strip shows the group's last-used tool; right-click (or the pen's
     /// button) lists the others. The key is the tool named in the workspace lists.</summary>
     public static readonly IReadOnlyDictionary<ToolKind, ToolKind[]> Groups = new Dictionary<ToolKind, ToolKind[]>
     {
         [ToolKind.Smudge] = [ToolKind.Smudge, ToolKind.Clone, ToolKind.Repair],
+        [ToolKind.RectSelect] = [ToolKind.RectSelect, ToolKind.EllipseSelect, ToolKind.Lasso, ToolKind.MagicWand],
     };
 
     /// <summary>The group a tool belongs to (its key), or the tool itself.</summary>
@@ -93,7 +115,7 @@ public static class Workspaces
         [ToolKind.Fill] = new(ToolKind.Fill, "Paint bucket", "fill", "G", "Click to fill similar colours"),
         [ToolKind.Gradient] = new(ToolKind.Gradient, "Gradient", "gradient", "Shift+G", "Drag from start to end · Shift snaps the angle"),
         [ToolKind.Shape] = new(ToolKind.Shape, "Shapes", "shape", "U", "Drag a line, rectangle or ellipse · Shift constrains · Editable keeps shapes changeable"),
-        [ToolKind.RectSelect] = new(ToolKind.RectSelect, "Rectangle select", "marquee", "M", "Drag to select · Shift adds, Alt subtracts · click to deselect"),
+        [ToolKind.RectSelect] = new(ToolKind.RectSelect, "Rectangle select", "marquee", "M", "Drag to select · Shift adds, Alt subtracts · click to deselect · right-click for ellipse, lasso and magic wand"),
         [ToolKind.EllipseSelect] = new(ToolKind.EllipseSelect, "Ellipse select", "ellipsesel", "Shift+M", "Drag to select an ellipse · Shift for a circle"),
         [ToolKind.Lasso] = new(ToolKind.Lasso, "Lasso", "lasso", "L", "Draw around what you want to select"),
         [ToolKind.MagicWand] = new(ToolKind.MagicWand, "Magic wand", "wand", "W", "Click to select similar colours"),
@@ -162,12 +184,12 @@ public static class CustomOptions
     public static readonly IReadOnlyList<CustomOption> All =
     [
         new(OptionsBar, "Tool options bar", "Size, opacity and the current tool's settings under the menus",
-            [WorkspaceKind.Painting, WorkspaceKind.Editing, WorkspaceKind.PixelArt, WorkspaceKind.Animation],
-            [WorkspaceKind.Painting, WorkspaceKind.Editing, WorkspaceKind.PixelArt, WorkspaceKind.Animation]),
+            [WorkspaceKind.Painting, WorkspaceKind.PixelArt, WorkspaceKind.Animation],
+            [WorkspaceKind.Painting, WorkspaceKind.PixelArt, WorkspaceKind.Animation]),
         new(ViewChip, "View controls on the canvas", "Zoom, fit, rotate and flip buttons in a small chip at the bottom left",
             [WorkspaceKind.QuickSketch, WorkspaceKind.Painting, WorkspaceKind.Animation], [WorkspaceKind.QuickSketch, WorkspaceKind.Painting]),
         new(StatusBar, "Status bar", "Picture size, layer, frame and cursor position along the bottom",
-            [WorkspaceKind.Painting, WorkspaceKind.Editing, WorkspaceKind.PixelArt], [WorkspaceKind.Editing]),
+            [WorkspaceKind.Painting, WorkspaceKind.PixelArt], None),
         new(LayersChip, "Layers button", "The layers pop-over button in the bar", [WorkspaceKind.QuickSketch], [WorkspaceKind.QuickSketch]),
         new(PixelPreview, "1:1 preview", "The sprite at real size in the corner of the canvas", [WorkspaceKind.PixelArt], [WorkspaceKind.PixelArt]),
         new(FrameButtons, "Frame navigation buttons", "First, previous, next and last frame buttons in the timeline (otherwise: , and . or the arrow keys)",
@@ -178,16 +200,16 @@ public static class CustomOptions
         new(LayersDock, "Layers panel", "The full layers panel docked on the right (the timeline already lists the layers)", [WorkspaceKind.Animation], None),
         new(TimelineThumbnails, "Drawing thumbnails in the timeline", "Small pictures of each drawing when the timeline is tall enough",
             [WorkspaceKind.Animation], [WorkspaceKind.Animation]),
-        new(StampTool, "Stamp tool", "Place stamps from your library (Painting and Pixel Art always have it)",
-            [WorkspaceKind.QuickSketch, WorkspaceKind.Editing, WorkspaceKind.Animation], None),
+        new(StampTool, "Stamp tool", "Place stamps from your library (Studio and Pixel Art always have it)",
+            [WorkspaceKind.QuickSketch, WorkspaceKind.Animation], None),
         new(FavouriteBrushes, "Favourite brushes", "Your starred brushes as one-click buttons next to the brush picker",
             [WorkspaceKind.QuickSketch, WorkspaceKind.Painting, WorkspaceKind.Animation], None),
-        new(TextTool, "Text tool", "Editable text (Painting and Editing always have it)",
+        new(TextTool, "Text tool", "Editable text (Studio always has it)",
             [WorkspaceKind.QuickSketch, WorkspaceKind.PixelArt, WorkspaceKind.Animation], None),
-        new(RetouchTools, "Smudge, Clone and Repair", "The retouching tools as one button in the tool strip (Painting and Editing always have them)",
+        new(RetouchTools, "Smudge, Clone and Repair", "The retouching tools as one button in the tool strip (Studio always has them)",
             [WorkspaceKind.QuickSketch, WorkspaceKind.Animation], None),
         new(ReferenceBoard, "Reference board", "Your reference pictures in a floating panel (also Window › Reference board)",
-            [WorkspaceKind.QuickSketch, WorkspaceKind.Painting, WorkspaceKind.Editing, WorkspaceKind.PixelArt, WorkspaceKind.Animation], None),
+            [WorkspaceKind.QuickSketch, WorkspaceKind.Painting, WorkspaceKind.PixelArt, WorkspaceKind.Animation], None),
     ];
 
     public static IEnumerable<CustomOption> For(WorkspaceKind kind) => All.Where(o => o.Workspaces.Contains(kind));
@@ -205,6 +227,9 @@ public sealed class WorkspaceState
     public bool Tiled { get; set; }
     public bool Preview { get; set; } = true;
     public bool RightClickPaintsBackground { get; set; }
+
+    /// <summary>Studio (the UI consolidation): Editing's Properties and History panels were added, folded, once.</summary>
+    public bool StudioPanelsMerged { get; set; }
 
     /// <summary>Rulers along the canvas (View › Rulers; hidden by default).</summary>
     public bool ShowRulers { get; set; }

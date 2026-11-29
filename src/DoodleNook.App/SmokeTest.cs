@@ -161,8 +161,13 @@ internal static class SmokeTest
         Check("redo erases again", sketch.Image[950, 900] == Pixel.Transparent);
         await Shot("smoke-B-quick-sketch.png");
 
-        // 3. Painting: a new layer, a different brush, colour on top of the sketch.
+        // 3. Studio (painting and editing together): a new layer, a different brush, colour on top of the sketch.
         window.SetWorkspace(WorkspaceKind.Painting);
+        Check("four workspaces are offered (Sketch, Studio, Pixel Art, Animation Studio)",
+            Workspaces.Primary.Select(k => Workspaces.Get(k).Name).SequenceEqual(["Sketch", "Studio", "Pixel Art", "Animation Studio"]) && window.Workspace.Name == "Studio");
+        Check("Studio has the brush, eraser, eyedropper, selection and move/transform together",
+            new[] { ToolKind.Brush, ToolKind.Eraser, ToolKind.Eyedropper, ToolKind.RectSelect, ToolKind.Move, ToolKind.Crop }.All(window.CurrentTools.Contains)
+            && Workspaces.Groups[ToolKind.RectSelect].Contains(ToolKind.Lasso), string.Join(",", window.CurrentTools));
         Check("switching workspace keeps the same document", ReferenceEquals(doc, session.Document));
         var colour = session.AddLayer();
         session.ApplyPreset("chalk");
@@ -174,8 +179,9 @@ internal static class SmokeTest
         Check("painting goes on the new layer", Pixel.A(colour.Image[800, 520]) > 0 && doc.Layers.Count == 2);
         await Shot("smoke-C-painting.png");
 
-        // 4. Editing: select, free transform, adjust.
+        // 4. Still in Studio: select, free transform, adjust (Editing became part of Studio).
         window.SetWorkspace(WorkspaceKind.Editing);
+        Check("the old Editing workspace opens Studio", window.Workspace.Kind == WorkspaceKind.Painting);
         session.SelectTool(ToolKind.RectSelect);
         Drag(300, 400, 1300, 650);
         Check("rectangle selection", doc.Selection is { IsEmpty: false } sel && sel.Bounds.Width > 900, doc.Selection?.Bounds.ToString());
@@ -220,11 +226,16 @@ internal static class SmokeTest
         var back = ImageFiles.Decode(spritePng);
         Check("sprite PNG keeps exact pixels and transparency", back.Pixels.AsSpan().SequenceEqual(session.Document.Flatten().Pixels));
 
-        // 8. Pure Sketch.
-        window.SetWorkspace(WorkspaceKind.PureSketch);
+        // 8. Sketch with the interface hidden (Tab): just the drawing, as Pure Sketch was; selection is there too.
+        window.SetWorkspace(WorkspaceKind.QuickSketch);
+        bool sketchSelects = window.CurrentTools.Contains(ToolKind.RectSelect) && window.CurrentTools.Contains(ToolKind.Eyedropper);
+        window.SetUiHidden(true);
         await Shot("smoke-A-pure-sketch.png");
-        window.ReturnFromPureSketch();
-        Check("Tab from Pure Sketch returns to the previous workspace", window.Workspace.Kind == WorkspaceKind.PixelArt);
+        bool bare = window.UiHidden && !window.ToolHost.IsVisible;
+        window.SetUiHidden(false);
+        Check("Sketch has selection and the eyedropper, and Tab hides everything but the drawing (and brings it back)",
+            sketchSelects && bare && window.ToolHost.IsVisible && window.Workspace.Name == "Sketch");
+        window.SetWorkspace(WorkspaceKind.PixelArt);
 
         // 9. Animation Studio: the sample, playback, onion skin, a new frame, save/reopen and the three exports.
         session.Document.MarkSaved(); // nothing to ask about: the smoke test's sprite is disposable
@@ -927,8 +938,8 @@ internal static class SmokeTest
                 var head = bones.Stage.Pose![Named("Head").Id]!;
                 bones.SetFrame(27);
                 var hand = bones.Stage.Pose![Named("Right hand").Id]!;
-                Check("the sample skeleton opens with its animated sprites switched on the master timeline (Blink at frame 12, Wave at 28)",
-                    skel.Bones.Count == 9 && skel.Length == 48 && head.Attachment?.Name == "Blink" && head.AttachmentFrame == 1 && hand.Attachment?.Name == "Wave",
+                Check("the sample skeleton opens in Animation Studio with its animated sprites switched on the master timeline (Blink at frame 12, Wave at 28)",
+                    window.Workspace.Kind == WorkspaceKind.Animation && skel.Bones.Count == 9 && skel.Length == 48 && head.Attachment?.Name == "Blink" && head.AttachmentFrame == 1 && hand.Attachment?.Name == "Wave",
                     $"{skel.Bones.Count} bones, head {head.Attachment?.Name} {head.AttachmentFrame + 1}, hand {hand.Attachment?.Name}");
                 await Shot("smoke-S-bare-bones.png");
                 bones.SetFrame(0);

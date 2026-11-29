@@ -376,8 +376,11 @@ public partial class MainWindow
             Animator.Stop();
             Session.ReplaceDocument(doc, path);
             PerformanceLog.Operation("Open", PerformanceLog.Since(start));
-            string hint = doc.IsAnimated && Workspace.Kind != WorkspaceKind.Animation ? " · Alt+6 opens Animation Studio" : "";
-            ShowToast($"Opened {Path.GetFileName(path)} · {doc.Width} × {doc.Height}{(doc.Layers.Count > 1 ? $" · {doc.Layers.Count} layers" : "")}{(doc.IsAnimated ? $" · {doc.FrameCount} frames" : "")}{hint}");
+            // The UI consolidation: an animation opens in Animation Studio, showing its frames (a skeletal animation that was
+            // shown there steps aside: the picture just opened is what is being worked on now).
+            if (doc.IsAnimated || BonesShown) HideBonesView();
+            if (doc.IsAnimated && Workspace.Kind != WorkspaceKind.Animation) SetWorkspace(WorkspaceKind.Animation);
+            ShowToast($"Opened {Path.GetFileName(path)} · {doc.Width} × {doc.Height}{(doc.Layers.Count > 1 ? $" · {doc.Layers.Count} layers" : "")}{(doc.IsAnimated ? $" · {doc.FrameCount} frames" : "")}");
             return true;
         }
         catch (Exception ex)

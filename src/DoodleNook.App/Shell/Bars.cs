@@ -101,7 +101,7 @@ public static class Menus
     }
 }
 
-/// <summary>The five workspace buttons (the playground's ".wsw" at the right of the bars). The current one shows its name.</summary>
+/// <summary>The four workspace buttons (the playground's ".wsw" at the right of the bars). The current one shows its name.</summary>
 public sealed class WorkspaceSwitcher : Border
 {
     private readonly MainWindow _app;
@@ -125,7 +125,7 @@ public sealed class WorkspaceSwitcher : Border
     {
         _row.Children.Clear();
         int n = 1;
-        foreach (var ws in Workspaces.All)
+        foreach (var ws in Workspaces.Primary.Select(Workspaces.Get))
         {
             bool on = ws.Kind == _app.Workspace.Kind;
             var kind = ws.Kind;
@@ -316,8 +316,18 @@ public sealed class ToolStrip : Border
         return b;
     }
 
-    private ToolKind Shown(ToolKind group) =>
-        Workspaces.Groups[group].Contains(_app.Session.LastRetouchTool) ? _app.Session.LastRetouchTool : group;
+    /// <summary>The tool a group's button shows: the one in use, else the group's last-used one (Smudge, Clone or Repair;
+    /// Rectangle, Ellipse, Lasso or Magic wand), else the group's first.</summary>
+    private ToolKind Shown(ToolKind group)
+    {
+        var members = Workspaces.Groups[group];
+        var tool = _app.Session.Tool;
+        if (members.Contains(tool)) _lastInGroup[group] = tool;
+        if (_lastInGroup.TryGetValue(group, out var last)) return last;
+        return members.Contains(_app.Session.LastRetouchTool) ? _app.Session.LastRetouchTool : group;
+    }
+
+    private readonly Dictionary<ToolKind, ToolKind> _lastInGroup = new();
 
     private void ShowGroup(Button b, ToolKind group)
     {
@@ -512,7 +522,7 @@ public sealed class QuickBar : Border
         HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, -4, -4),
         Child = new DnIcon { Kind = "lock", Width = 11, Height = 11, Foreground = new SolidColorBrush(DnColors.Ui) }, Name = "QuickPaletteLock",
     };
-    private readonly Button _erase, _undo, _redo;
+    private readonly Button _undo, _redo;
     private readonly TextBlock _layerName = new() { VerticalAlignment = VerticalAlignment.Center, MaxWidth = 120, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly OptionsBuilder _options;
     private Button? _layersChip;
@@ -554,9 +564,8 @@ public sealed class QuickBar : Border
         colour.Flyout = UiKit.PopFlyout(new ColourPanel(s, () => colour.Flyout?.Hide(), app: app));
         colour.Name = "ColourChip";
 
-        _erase = UiKit.Button("eraser", "Erase", "Eraser (E)", s.ToggleEraser, "solid");
-        _erase.Name = "EraseButton";
-        _brushGroup = UiKit.Row(6, preset, size, opacity, UiKit.Sep(), colour, _erase);
+        // The UI consolidation: no separate Erase button here any more (the tool strip's Eraser, E, is right beside it).
+        _brushGroup = UiKit.Row(6, preset, size, opacity, UiKit.Sep(), colour);
 
         _undo = UiKit.Button("undo", tip: "Undo (Ctrl+Z)", click: app.Undo);
         _redo = UiKit.Button("redo", tip: "Redo (Ctrl+Shift+Z)", click: app.Redo);
@@ -635,7 +644,6 @@ public sealed class QuickBar : Border
     {
         var s = _app.Session;
         foreach (var refresh in _refresh) refresh();
-        _erase.Classes.Set("on", s.Tool == ToolKind.Eraser);
         _dot.Fill = UiKit.Brush(s.Foreground);
         _quickLock.IsVisible = s.PaletteLocked;
         var paint = s.CurrentPaintSettings;

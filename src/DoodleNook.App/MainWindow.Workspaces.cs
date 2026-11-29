@@ -16,7 +16,6 @@ public partial class MainWindow
     private ToolStrip? _toolStrip;
     private StatusBar? _statusBar;
     private DockArea? _paintDock;
-    private DockArea? _editDock;
     private Border? _paletteHost;
     private DockArea? _animationDock;
     private Animation.TimelinePanel? _timeline;
@@ -42,15 +41,18 @@ public partial class MainWindow
 
     internal Animation.TimelinePanel? Timeline => _timeline;
 
-    /// <summary>Whether the bars are hidden (Tab). Pure Sketch has no bars to hide.</summary>
+    /// <summary>Whether the bars are hidden (Tab: just the drawing, as Pure Sketch was).</summary>
     public bool UiHidden => Workspace.Kind != WorkspaceKind.PureSketch && WsState.UiHidden;
 
     /// <summary>Switches workspace. The document, its history, the view and the colours stay exactly as they are.</summary>
     public void SetWorkspace(WorkspaceKind kind)
     {
+        // The UI consolidation: retired workspaces (Pure Sketch, Editing) open the one that took their place.
+        kind = Workspaces.Canonical(kind);
         // Choosing a workspace while the storybook is shown means going back to drawing (there, or in this one).
         if (StorybookShown) HideStorybook();
-        if (BonesShown) HideBonesView();
+        // Bare Bones belongs to Animation Studio: another workspace puts it aside (and Animation Studio shows it again).
+        if (BonesShown && kind != WorkspaceKind.Animation) HideBonesViewForNow();
         if (kind == Workspace.Kind) return;
         Canvas.InterruptGesture();
         HideFlyouts();
@@ -63,10 +65,13 @@ public partial class MainWindow
         Workspace = Workspaces.Get(kind);
         _settings.LastWorkspace = kind;
         ApplyWorkspace();
-        if (kind == WorkspaceKind.PureSketch)
-            ShowToast($"Pure Sketch · right-click or the pen button for the quick palette · Tab returns to {Workspaces.Get(_previousWorkspace).Name}");
+        if (kind == WorkspaceKind.Animation && Skeleton is not null && _animationShowsBones)
+        {
+            ShowBonesView();
+            ShowToast($"Animation Studio · skeletal animation “{Path.GetFileNameWithoutExtension(Skeleton.FilePath)}” · Frames (Esc) shows the frame animation");
+        }
         else if (kind == WorkspaceKind.Animation && !Session.Document.IsAnimated)
-            ShowToast("Animation Studio · press N (New frame) to start animating this picture");
+            ShowToast("Animation Studio · press N (New frame) to start animating this picture · Animation › New skeletal animation… for bones");
         else ShowToast(Workspace.Name);
     }
 
@@ -112,7 +117,6 @@ public partial class MainWindow
         RightHost.Child = ws.Kind switch
         {
             WorkspaceKind.Painting => _paintDock ??= BuildPaintDock(),
-            WorkspaceKind.Editing => _editDock ??= BuildEditDock(),
             WorkspaceKind.PixelArt => _paletteHost ??= BuildPaletteHost(),
             WorkspaceKind.Animation when st.IsShown(CustomOptions.LayersDock, ws.Kind) => _animationDock ??= BuildAnimationDock(),
             _ => null,
@@ -127,13 +131,24 @@ public partial class MainWindow
         _optionsBar?.Refresh();
     }
 
+    /// <summary>Studio's panels: Painting's (colour, brushes, layers) and Editing's (properties, history) in one dock. The two
+    /// Editing panels start folded (their headers stay, one click opens them).</summary>
     private DockArea BuildPaintDock()
     {
+        var st = _settings.StateFor(WorkspaceKind.Painting);
+        if (!st.StudioPanelsMerged)
+        {
+            foreach (var id in new[] { "properties", "history" })
+                if (!st.ClosedSections.Contains(id)) st.ClosedSections.Add(id);
+            st.StudioPanelsMerged = true;
+        }
         var dock = new DockArea(this,
         [
             new DockSection("colour", "Colour", "palette", new ColourPanel(Session, compact: true, app: this) { Width = double.NaN }),
             new DockSection("brushes", "Brushes", "brush", new BrushPanel(Session, compact: true, app: this) { Width = double.NaN }),
             new DockSection("layers", "Layers", "layers", new LayersPanel(Session, 380)),
+            new DockSection("properties", "Properties", "props", new PropertiesPanel(this)),
+            new DockSection("history", "History", "history", new HistoryPanel(Session)),
         ]) { Name = "PaintDock" };
         dock.CollapsedChanged += ApplyChromeVisibility;
         return dock;
@@ -177,18 +192,6 @@ public partial class MainWindow
             ApplyWorkspace();
             ShowToast(pixel ? "Pixel-art animation: pixel tools, exact pixels" : "Hand-drawn animation: brushes and pressure");
         }
-    }
-
-    private DockArea BuildEditDock()
-    {
-        var dock = new DockArea(this,
-        [
-            new DockSection("layers", "Layers", "layers", new LayersPanel(Session, 320)),
-            new DockSection("properties", "Properties", "props", new PropertiesPanel(this)),
-            new DockSection("history", "History", "history", new HistoryPanel(Session)),
-        ]) { Name = "EditDock" };
-        dock.CollapsedChanged += ApplyChromeVisibility;
-        return dock;
     }
 
     private Border BuildPaletteHost()
@@ -299,8 +302,7 @@ public partial class MainWindow
     /// <summary>The dock section ids of the current workspace (for the Window menu).</summary>
     internal IReadOnlyList<(string Id, string Title)> DockSectionsHere => Workspace.Kind switch
     {
-        WorkspaceKind.Painting => [("colour", "Colour"), ("brushes", "Brushes"), ("layers", "Layers")],
-        WorkspaceKind.Editing => [("layers", "Layers"), ("properties", "Properties"), ("history", "History")],
+        WorkspaceKind.Painting => [("colour", "Colour"), ("brushes", "Brushes"), ("layers", "Layers"), ("properties", "Properties"), ("history", "History")],
         _ => [],
     };
 

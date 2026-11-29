@@ -350,7 +350,8 @@ public sealed partial class OptionsBuilder
         yield return Seg([(SelectionMode.Replace, null, "New", "Replace the selection"), (SelectionMode.Add, null, "Add", "Add to the selection (hold Shift)"),
                           (SelectionMode.Subtract, null, "Subtract", "Take away from the selection (hold Alt)"), (SelectionMode.Intersect, null, "Intersect", "Keep only the overlap")],
             () => s.Selection.Mode, v => s.SetSelectionOptions(s.Selection with { Mode = v }));
-        if (tool is ToolKind.EllipseSelect or ToolKind.Lasso)
+        // Pixel art always selects whole pixels, so the soft-edge choice only shows where it does something.
+        if (tool is ToolKind.EllipseSelect or ToolKind.Lasso && !s.PixelMode)
             yield return Toggle(null, "Anti-alias", "Soft edges (off: hard pixel edges)", () => s.Selection.AntiAlias, v => s.SetSelectionOptions(s.Selection with { AntiAlias = v }));
         if (tool == ToolKind.MagicWand)
         {

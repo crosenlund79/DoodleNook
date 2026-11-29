@@ -28,6 +28,7 @@ public partial class MainWindow
     private BareBonesView? _bonesView;
     private Border? _bonesChip;
     private TextBlock? _bonesChipText;
+    private Button? _bonesChipButton;
     private string? _bonesEditing;
     private (string Path, long State, SpriteFrames Frames)? _liveSprite;
 
@@ -73,7 +74,7 @@ public partial class MainWindow
             return false;
         }
         OpenSkeleton(project);
-        ShowToast("Bare Bones · drag on the stage to draw the first bone (for a character, from the hips upwards)");
+        ShowToast("Animation Studio · skeletal animation: drag on the stage to draw the first bone (for a character, from the hips upwards)");
         return true;
     }
 
@@ -139,9 +140,20 @@ public partial class MainWindow
     /// <summary>After an undo the view holds a new project object.</summary>
     internal void SkeletonReplaced(SkeletonProject project) => Skeleton = project;
 
+    /// <summary>Animation Studio shows the skeletal animation (rather than the frame animation) when this is set: it is
+    /// the animation being worked on. Another workspace puts it aside; coming back to Animation Studio shows it again.</summary>
+    private bool _animationShowsBones;
+
+    /// <summary>Shows the skeletal animation in Animation Studio (switching to Animation Studio when needed).</summary>
     public void ShowBonesView()
     {
         if (Skeleton is null) return;
+        _animationShowsBones = true;
+        if (Workspace.Kind != WorkspaceKind.Animation)
+        {
+            SetWorkspace(WorkspaceKind.Animation); // which shows it
+            return;
+        }
         if (_bonesView is null)
         {
             _bonesView = new BareBonesView(this);
@@ -161,7 +173,15 @@ public partial class MainWindow
         RefreshBonesChip();
     }
 
+    /// <summary>"Frames" (Esc): Animation Studio shows the frame animation, the drawing that is open.</summary>
     public void HideBonesView()
+    {
+        _animationShowsBones = false;
+        HideBonesViewForNow();
+    }
+
+    /// <summary>Puts the skeletal animation aside without forgetting it (another workspace was chosen).</summary>
+    private void HideBonesViewForNow()
     {
         if (_bonesView is null) return;
         _bonesView.StopPlaying();
@@ -186,6 +206,8 @@ public partial class MainWindow
     internal bool HandleBonesKey(Avalonia.Input.Key key, Avalonia.Input.KeyModifiers mods)
     {
         bool ctrl = mods.HasFlag(Avalonia.Input.KeyModifiers.Control) || mods.HasFlag(Avalonia.Input.KeyModifiers.Meta);
+        // Alt+1 … Alt+4 change workspace from here too.
+        if (mods.HasFlag(Avalonia.Input.KeyModifiers.Alt) && !ctrl && key is >= Avalonia.Input.Key.D1 and <= Avalonia.Input.Key.D4) return false;
         if (_bonesView!.HandleKey(key, mods)) return true;
         switch (key)
         {
@@ -211,6 +233,7 @@ public partial class MainWindow
         back.Height = 26;
         back.FontSize = 12;
         back.Name = "BonesBackToBones";
+        _bonesChipButton = back;
         _bonesChip = new Border
         {
             Classes = { "float" },
@@ -226,17 +249,28 @@ public partial class MainWindow
         CanvasHost.Children.Add(_bonesChip);
         Session.DocumentReplaced += RefreshBonesChip;
         Session.StateChanged += RefreshBonesChip;
+        WorkspaceChanged += RefreshBonesChip;
     }
 
-    /// <summary>While a sprite is open in the editor: a chip back to the character.</summary>
+    /// <summary>While a sprite is open in the editor: a chip back to the character. In Animation Studio's frame view, with a
+    /// skeletal animation open: a chip to it (the two kinds of animation share Animation Studio).</summary>
     private void RefreshBonesChip()
     {
         if (_bonesChip is null || _bonesChipText is null) return;
-        bool on = Skeleton is not null && !BonesShown && _bonesEditing is { } ed && Session.FilePath is { } open
-                  && string.Equals(Path.GetFullPath(open), ed, StringComparison.OrdinalIgnoreCase);
-        _bonesChip.IsVisible = on;
-        if (on)
+        bool editingSprite = Skeleton is not null && !BonesShown && _bonesEditing is { } ed && Session.FilePath is { } open
+                             && string.Equals(Path.GetFullPath(open), ed, StringComparison.OrdinalIgnoreCase);
+        bool inAnimation = Skeleton is not null && !BonesShown && !DedicatedViewShown && Workspace.Kind == WorkspaceKind.Animation;
+        _bonesChip.IsVisible = editingSprite || inAnimation;
+        if (editingSprite)
+        {
             _bonesChipText.Text = $"Sprite of “{Path.GetFileNameWithoutExtension(Skeleton!.FilePath)}”{(Session.Document.IsDirty ? " · not saved yet (shown anyway)" : "")}";
+            if (_bonesChipButton is not null) _bonesChipButton.Content = UiKit.Content("bone", "Back to Bare Bones");
+        }
+        else if (inAnimation)
+        {
+            _bonesChipText.Text = $"Skeletal animation “{Path.GetFileNameWithoutExtension(Skeleton!.FilePath)}”";
+            if (_bonesChipButton is not null) _bonesChipButton.Content = UiKit.Content("bone", "Show");
+        }
     }
 
     /// <summary>A sprite's drawing in the normal editor (still: Painting or Pixel Art; animated: Animation Studio).</summary>
@@ -260,7 +294,7 @@ public partial class MainWindow
                 SetWorkspace(WorkspaceKind.Animation);
             }
         }
-        else if (Workspace.Kind is WorkspaceKind.Animation or WorkspaceKind.PureSketch or WorkspaceKind.QuickSketch)
+        else if (Workspace.Kind is WorkspaceKind.Animation or WorkspaceKind.QuickSketch)
             SetWorkspace(pixel ? WorkspaceKind.PixelArt : WorkspaceKind.Painting);
         Canvas.FitToView();
         RefreshBonesChip();

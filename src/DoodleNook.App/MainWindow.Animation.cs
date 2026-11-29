@@ -82,7 +82,13 @@ public partial class MainWindow
             new("figure", "Insert reference cycle…", null, () => _ = InsertReferenceCycleAsync()),
             new(null, "Adjust reference cycle…", null, () => _ = AdjustReferenceCycleAsync(), layer.ReferenceCycle is not null),
             MenuEntry.Separator,
-            new("new", "New animation…", null, () => _ = NewAnimationAsync()),
+            new("new", "New frame animation…", null, () => _ = NewAnimationAsync()),
+            new("bone", "New skeletal animation…", null, () => _ = NewSkeletonAsync()),
+            new("bone", Skeleton is null ? "Open skeletal animation…" : $"Skeletal animation “{Path.GetFileNameWithoutExtension(Skeleton.FilePath)}”", null, () =>
+            {
+                if (Skeleton is null) _ = OpenSkeletonAsync();
+                else ShowBonesView();
+            }),
             new("open", "Import animation…", null, () => _ = ImportAnimationAsync()),
             new("export", "Export animation…", null, () => _ = ExportAnimationAsync()),
         ];
