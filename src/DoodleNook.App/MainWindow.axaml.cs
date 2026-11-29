@@ -152,6 +152,14 @@ public partial class MainWindow : Window
         AddHandler(KeyDownEvent, OnKeyDownTunnel, RoutingStrategies.Tunnel);
         AddHandler(KeyUpEvent, OnKeyUpTunnel, RoutingStrategies.Tunnel);
         Deactivated += (_, _) => Canvas.InterruptGesture();
+        // The UI consolidation: choosing a tool ends a temporary eyedropper (held Alt) whose key-up never arrived, so the
+        // Brush can't keep picking colours after it was chosen. (Tool keys are ignored while Alt is really held.)
+        Session.ToolSelected += () =>
+        {
+            if (Canvas.Input is not { AltHeld: true } input) return;
+            input.AltHeld = false;
+            Canvas.RefreshCursor();
+        };
         Closing += OnClosing;
         Opened += async (_, _) =>
         {

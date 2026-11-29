@@ -64,7 +64,7 @@ public class AnimationWindowTests
         // Optional controls stay hidden until the user asks for them.
         foreach (var hidden in new[] { "AnimationDock", "PaintDock", "ViewChip", "StatusBar", "AnimationPreview", "OnionOpacitySlider", "FrameDurationControl", "FirstFrameButton" })
             Assert.False(Has(w, hidden), hidden);
-        Assert.Equal(8, w.CurrentTools.Length);
+        Assert.Equal(7, w.CurrentTools.Length); // the selection button holds rectangle, ellipse, lasso and magic wand
         Assert.True(w.Animator.Active);
         // Canvas first: most of the window is drawing space.
         Assert.True(w.Canvas.Bounds.Height >= 0.6 * w.ClientSize.Height, $"canvas {w.Canvas.Bounds.Height} of {w.ClientSize.Height}");
@@ -75,7 +75,7 @@ public class AnimationWindowTests
         Assert.False(Has(w, "Timeline"));
         Assert.False(w.Animator.Active);
         Assert.DoesNotContain("Animation", w.MenuNames);
-        Key(w, K.D6, RawInputModifiers.Alt);
+        Key(w, K.D4, RawInputModifiers.Alt); // Alt+4 since the UI consolidation
         Assert.Equal(WorkspaceKind.Animation, w.Workspace.Kind);
         Assert.True(Has(w, "Timeline"));
         w.Close();

@@ -101,7 +101,7 @@ public sealed class AnimationWorkflowTests : IDisposable
 
         var again = Open(1280, 800, WorkspaceKind.Painting);
         Assert.True(await again.OpenPathAsync(path));
-        Assert.Contains("Alt+6", again.LastToast);
+        Assert.Equal(WorkspaceKind.Animation, again.Workspace.Kind); // an animation opens in Animation Studio
         var back = again.Session.Document;
         Assert.Equal(3, back.FrameCount);
         Assert.Equal(250, back.Animation!.DurationOf(1));
@@ -130,7 +130,7 @@ public sealed class AnimationWorkflowTests : IDisposable
         var original = doc.Flatten().Pixels;
         Assert.False(doc.IsAnimated);
 
-        Key(w, K.D6, RawInputModifiers.Alt);
+        Key(w, K.D4, RawInputModifiers.Alt);
         Assert.Contains("press N", w.LastToast);
         Key(w, K.N, RawInputModifiers.Shift);
         Assert.Equal(2, doc.FrameCount);

@@ -363,7 +363,8 @@ public sealed class BareBonesWindowTests : IDisposable
         var fit = w.MenuFor("View").FirstOrDefault(e => e.Label.StartsWith("Fit", StringComparison.Ordinal));
         var newPicture = w.MenuFor("File").First(e => e.Label.StartsWith("Export as PNG", StringComparison.Ordinal));
         Assert.NotNull(newPicture.Run);
-        Assert.Contains(w.MenuFor("File"), e => e.Label.StartsWith("Bare Bones “Wave hello”", StringComparison.Ordinal));
+        Assert.Equal(WorkspaceKind.Animation, w.Workspace.Kind); // Bare Bones is part of Animation Studio
+        Assert.Contains(w.MenuFor("Animation"), e => e.Label.StartsWith("Skeletal animation “Wave hello”", StringComparison.Ordinal));
         Assert.Contains(w.MenuFor("Help"), e => e.Label == "Wave hello (Bare Bones)");
         _ = fit;
         // The storybook and Bare Bones take turns over the canvas.

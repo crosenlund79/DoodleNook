@@ -29,7 +29,7 @@ public sealed class WorkflowTests : IDisposable
         Drag(w, MouseButton.Left, RawInputModifiers.None, (300, 600), (800, 400), (1300, 600));
         var sketch = w.Session.Document.ActiveLayer;
 
-        Key(w, Avalonia.Input.Key.D3, RawInputModifiers.Alt); // Painting
+        Key(w, Avalonia.Input.Key.D2, RawInputModifiers.Alt); // Studio
         Assert.Equal(WorkspaceKind.Painting, w.Workspace.Kind);
         Key(w, Avalonia.Input.Key.N, RawInputModifiers.Control | RawInputModifiers.Shift);
         var colour = w.Session.Document.ActiveLayer;

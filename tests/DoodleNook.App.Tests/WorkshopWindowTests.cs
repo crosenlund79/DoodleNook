@@ -434,11 +434,11 @@ public sealed class WorkshopWindowTests : IDisposable
     [AvaloniaFact]
     public void New_tools_stay_out_of_the_way_until_asked_for()
     {
-        var w = Window(WorkspaceKind.Editing);
+        var w = Window(WorkspaceKind.Animation); // Studio always has the stamp now; Animation Studio offers it
         Assert.DoesNotContain(ToolKind.Stamp, w.CurrentTools);
         Key(w, K.S);
         Assert.NotEqual(ToolKind.Stamp, w.Session.Tool); // S does nothing here by default
-        w.WsState.SetShown(CustomOptions.StampTool, WorkspaceKind.Editing, true);
+        w.WsState.SetShown(CustomOptions.StampTool, WorkspaceKind.Animation, true);
         w.ApplyCustomization();
         Pump();
         Assert.Contains(ToolKind.Stamp, w.CurrentTools);

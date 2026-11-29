@@ -168,7 +168,7 @@ public class WindowTests
         var w = Open();
         Key(w, Avalonia.Input.Key.E);
         Assert.Equal(ToolKind.Eraser, w.Session.Tool);
-        Assert.Contains("on", Find<Button>(w, "EraseButton").Classes);
+        Assert.Contains("on", Find<Button>(w, "ToolEraser").Classes); // the UI consolidation: the tool strip's eraser (no separate Erase button)
         Key(w, Avalonia.Input.Key.B);
         Assert.Equal(ToolKind.Brush, w.Session.Tool);
         Key(w, Avalonia.Input.Key.I);
@@ -181,8 +181,10 @@ public class WindowTests
         Assert.Equal(ToolKind.Move, w.Session.Tool);
         Key(w, Avalonia.Input.Key.G);
         Assert.Equal(ToolKind.Fill, w.Session.Tool);
-        Key(w, Avalonia.Input.Key.W); // not a Quick Sketch tool: nothing happens
-        Assert.Equal(ToolKind.Fill, w.Session.Tool);
+        Key(w, Avalonia.Input.Key.W); // the UI consolidation: Sketch has every selection tool (the selection button's group)
+        Assert.Equal(ToolKind.MagicWand, w.Session.Tool);
+        Key(w, Avalonia.Input.Key.C); // Crop is Studio's: nothing happens here
+        Assert.Equal(ToolKind.MagicWand, w.Session.Tool);
         w.Close();
     }
 
@@ -370,24 +372,25 @@ public class WindowTests
         var canvas = w.Canvas;
         var doc = w.Session.Document;
 
-        w.SetWorkspace(WorkspaceKind.PureSketch);
+        // Sketch (the UI consolidation: Pure Sketch is Sketch with the interface hidden).
+        w.SetWorkspace(WorkspaceKind.QuickSketch);
+        Pump();
+        Assert.True(Has(w, "QuickBar") && Has(w, "ToolStrip") && Has(w, "ToolRectSelect"));
+        w.SetUiHidden(true);
         Pump();
         Assert.False(Has(w, "QuickBar") || Has(w, "TitleBar") || Has(w, "ToolStrip") || Has(w, "OptionsBar"));
-        Assert.True(Has(w, "PureMenuButton"));
         Assert.Equal(w.ClientSize.Width, canvas.Bounds.Width, 1);
+        w.SetUiHidden(false);
 
+        // Studio: Painting and Editing together, in one dock.
         w.SetWorkspace(WorkspaceKind.Painting);
         Pump();
         Assert.True(Has(w, "TitleBar") && Has(w, "OptionsBar") && Has(w, "ToolStrip") && Has(w, "PaintDock") && Has(w, "ViewChip"));
-        Assert.True(Has(w, "Sectioncolour") && Has(w, "Sectionbrushes") && Has(w, "Sectionlayers"));
+        Assert.True(Has(w, "Sectioncolour") && Has(w, "Sectionbrushes") && Has(w, "Sectionlayers") && Has(w, "Sectionproperties") && Has(w, "Sectionhistory"));
         Assert.False(Has(w, "StatusBar"));
-
-        w.SetWorkspace(WorkspaceKind.Editing);
-        Pump();
-        Assert.True(Has(w, "EditDock") && Has(w, "StatusBar"));
-        Assert.True(Has(w, "Sectionlayers") && Has(w, "Sectionproperties") && Has(w, "Sectionhistory"));
-        Assert.False(Has(w, "ViewChip")); // view controls are in the status bar here
-        Assert.Equal(ToolKind.RectSelect, w.Session.Tool);
+        Assert.True(Has(w, "ToolBrush") && Has(w, "ToolRectSelect") && Has(w, "ToolMove") && Has(w, "ToolCrop"));
+        w.SetWorkspace(WorkspaceKind.Editing); // the old Editing opens Studio
+        Assert.Equal(WorkspaceKind.Painting, w.Workspace.Kind);
 
         w.SetWorkspace(WorkspaceKind.PixelArt);
         Pump();
@@ -405,16 +408,17 @@ public class WindowTests
     public void Workspace_switcher_buttons_and_alt_numbers_switch_workspaces()
     {
         var w = Open();
+        Assert.Equal(4, w.GetVisualDescendants().OfType<Button>().Count(b => b.Name is { Length: 3 } n && n.StartsWith("Ws", StringComparison.Ordinal) && b.IsEffectivelyVisible));
         Click(w, Find<Button>(w, "WsC"));
         Assert.Equal(WorkspaceKind.Painting, w.Workspace.Kind);
+        Key(w, Avalonia.Input.Key.D3, RawInputModifiers.Alt);
+        Assert.Equal(WorkspaceKind.PixelArt, w.Workspace.Kind);
         Key(w, Avalonia.Input.Key.D4, RawInputModifiers.Alt);
-        Assert.Equal(WorkspaceKind.Editing, w.Workspace.Kind);
-        Key(w, Avalonia.Input.Key.D5, RawInputModifiers.Alt);
-        Assert.Equal(WorkspaceKind.PixelArt, w.Workspace.Kind);
+        Assert.Equal(WorkspaceKind.Animation, w.Workspace.Kind);
+        Key(w, Avalonia.Input.Key.D2, RawInputModifiers.Alt);
+        Assert.Equal(WorkspaceKind.Painting, w.Workspace.Kind);
         Key(w, Avalonia.Input.Key.D1, RawInputModifiers.Alt);
-        Assert.Equal(WorkspaceKind.PureSketch, w.Workspace.Kind);
-        Key(w, Avalonia.Input.Key.Tab); // back to where we came from
-        Assert.Equal(WorkspaceKind.PixelArt, w.Workspace.Kind);
+        Assert.Equal(WorkspaceKind.QuickSketch, w.Workspace.Kind);
         Assert.False(w.Canvas.Input!.AltHeld);
         w.Close();
     }
@@ -429,21 +433,23 @@ public class WindowTests
         Pump();
         Assert.DoesNotContain(w.GetVisualDescendants().OfType<ColourPanel>(), p => p.IsEffectivelyVisible);
 
-        w.SetWorkspace(WorkspaceKind.Editing);
+        w.SetWorkspace(WorkspaceKind.PixelArt);
         Key(w, Avalonia.Input.Key.W);
-        Assert.Equal(ToolKind.MagicWand, w.Session.Tool);
-        w.ToggleDockCollapsed();
-        Pump();
+        Assert.Equal(ToolKind.MagicWand, w.Session.Tool); // the selection tools are in Pixel Art too
 
         w.SetWorkspace(WorkspaceKind.Painting);
         Pump();
         Assert.Equal(ToolKind.Fill, w.Session.Tool);
         Assert.Contains("colour", w.WsState.ClosedSections);
         Assert.True(Has(w, "Sectionlayers"));
+        w.ToggleDockCollapsed();
+        Pump();
 
-        w.SetWorkspace(WorkspaceKind.Editing);
+        w.SetWorkspace(WorkspaceKind.PixelArt);
         Pump();
         Assert.Equal(ToolKind.MagicWand, w.Session.Tool);
+        w.SetWorkspace(WorkspaceKind.Painting);
+        Pump();
         Assert.True(w.WsState.DockCollapsed);
         Assert.False(Has(w, "Sectionlayers"));
         w.Close();
@@ -503,17 +509,6 @@ public class WindowTests
         Key(w, Avalonia.Input.Key.Escape);
         Assert.False(w.Radial.IsOpen);
         Assert.False(w.Session.Document.CanUndo);
-        w.Close();
-    }
-
-    [AvaloniaFact]
-    public void Pure_sketch_corner_menu_switches_workspace()
-    {
-        var w = Open(workspace: WorkspaceKind.PureSketch);
-        Click(w, Find<Button>(w, "PureMenuButton"));
-        var item = w.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("menu") && b.IsEffectivelyVisible && Texts(b).Contains("Editing"));
-        Click(w, item);
-        Assert.Equal(WorkspaceKind.Editing, w.Workspace.Kind);
         w.Close();
     }
 
@@ -721,6 +716,10 @@ public class WindowTests
     public void Editing_status_bar_shows_size_and_layer()
     {
         var w = Open(workspace: WorkspaceKind.Editing);
+        // The UI consolidation: Studio's status bar is optional (Window › Customize workspace).
+        w.WsState.SetShown(CustomOptions.StatusBar, WorkspaceKind.Painting, true);
+        w.ApplyCustomization();
+        Pump();
         var text = string.Join(" ", Texts(Find<StatusBar>(w, "StatusBar")));
         Assert.Contains("1920 × 1080 px", text);
         Assert.Contains("Layer: Sketch", text);

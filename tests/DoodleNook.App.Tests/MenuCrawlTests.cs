@@ -331,7 +331,7 @@ public sealed class MenuCrawlTests
         void Listed(string keys) { if (!known.Any(k => k.Contains(keys))) problems.Add($"not in the F1 list any more: {keys}"); }
 
         // Tools (Painting and Editing; the pixel tools in Pixel Art).
-        foreach (var kind in new[] { WorkspaceKind.PureSketch, WorkspaceKind.QuickSketch, WorkspaceKind.Painting, WorkspaceKind.Editing, WorkspaceKind.Animation })
+        foreach (var kind in new[] { WorkspaceKind.QuickSketch, WorkspaceKind.Painting, WorkspaceKind.Animation })
         {
             var w = await Fresh(kind);
             Listed("B / E / I / H");
@@ -376,15 +376,14 @@ public sealed class MenuCrawlTests
             Tool(w, Avalonia.Input.Key.U, true, DoodleNook.App.Editor.ToolKind.PixelEllipse, "Shift+U (pixel art: ellipse)");
             Tool(w, Avalonia.Input.Key.G, false, DoodleNook.App.Editor.ToolKind.Fill, "G");
 
-            // Alt+1 … Alt+6: the six workspaces, in the list's order.
-            Listed("Alt+1 … Alt+6");
-            var order = new[] { WorkspaceKind.PureSketch, WorkspaceKind.QuickSketch, WorkspaceKind.Painting, WorkspaceKind.Editing, WorkspaceKind.PixelArt, WorkspaceKind.Animation };
-            for (int i = 0; i < 6; i++)
+            // Alt+1 … Alt+4: the four workspaces (the UI consolidation), in the list's order.
+            Listed("Alt+1 … Alt+4");
+            var order = Workspaces.Primary;
+            for (int i = 0; i < order.Count; i++)
             {
                 Key(w, Avalonia.Input.Key.D1 + i, Avalonia.Input.RawInputModifiers.Alt);
                 checkedKeys++;
                 if (w.Workspace.Kind != order[i]) problems.Add($"Alt+{i + 1} gave {w.Workspace.Kind}, the F1 list says {order[i]}");
-                if (w.Workspace.Kind == WorkspaceKind.PureSketch) Key(w, Avalonia.Input.Key.Tab); // Pure Sketch: Tab goes back
             }
             w.Session.Document.MarkSaved();
             w.Close();

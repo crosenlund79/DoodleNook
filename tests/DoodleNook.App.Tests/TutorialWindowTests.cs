@@ -312,7 +312,7 @@ public sealed class TutorialWindowTests : IDisposable
         Key(w, Avalonia.Input.Key.D1, RawInputModifiers.Alt);
         Render(w);
         Pump();
-        Assert.Equal(WorkspaceKind.PureSketch, w.Workspace.Kind);
+        Assert.Equal(WorkspaceKind.QuickSketch, w.Workspace.Kind);
         Assert.True(w.Tutorials.IsRunning);
         Assert.False(w.Tutorials.Highlight.IsVisible);
         Assert.True(w.Tutorials.Guide.RevealShown);

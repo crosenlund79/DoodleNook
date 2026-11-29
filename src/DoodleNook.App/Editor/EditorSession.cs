@@ -241,8 +241,12 @@ public sealed partial class EditorSession
         Tool = tool;
         if (tool is ToolKind.Brush or ToolKind.Eraser) PaintTool = tool;
         if (IsRetouchTool(tool)) LastRetouchTool = tool;
+        ToolSelected?.Invoke();
         Changed();
     }
+
+    /// <summary>Raised when a tool is chosen (a button, a key, a menu, a workspace).</summary>
+    public event Action? ToolSelected;
 
     // ================================================================ retouching (Mission 010)
 

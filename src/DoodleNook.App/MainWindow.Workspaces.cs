@@ -131,14 +131,15 @@ public partial class MainWindow
         _optionsBar?.Refresh();
     }
 
-    /// <summary>Studio's panels: Painting's (colour, brushes, layers) and Editing's (properties, history) in one dock. The two
-    /// Editing panels start folded (their headers stay, one click opens them).</summary>
+    /// <summary>Studio's panels: Painting's (colour, brushes, layers) and Editing's (properties, history) in one dock. Brushes
+    /// (the options bar's brush picker has them too), Properties and History start folded, so Layers is in view; their
+    /// headers stay and one click opens them (remembered).</summary>
     private DockArea BuildPaintDock()
     {
         var st = _settings.StateFor(WorkspaceKind.Painting);
         if (!st.StudioPanelsMerged)
         {
-            foreach (var id in new[] { "properties", "history" })
+            foreach (var id in new[] { "brushes", "properties", "history" })
                 if (!st.ClosedSections.Contains(id)) st.ClosedSections.Add(id);
             st.StudioPanelsMerged = true;
         }
